@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Brain Reactor Ultra: Wild Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #020617;
+            --card: rgba(15, 23, 42, 0.7);
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --error: #f43f5e;
+            --gold: #fbbf24;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+        }
+
+        /* RED FLASH ON WRONG */
+        body.flash { animation: flash .35s; }
+        @keyframes flash { 0% { background-color: #f43f5e; } 100% { background-color: transparent; } }
+
+        .container {
+            width: 90%;
+            max-width: 420px;
+            text-align: center;
+            background: var(--card);
+            padding: 2.3rem 1.4rem;
+            border-radius: 30px;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .logo-box {
+            width: 80px; height: 80px; margin: 0 auto 15px;
+            background: var(--accent);
+            border-radius: 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px;
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            background: linear-gradient(#fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .streak-tag {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .btn-group { display: flex; flex-direction: column; gap: 12px; margin-top: 25px; }
+
+        button {
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            background: var(--accent);
+            color: #020617;
+        }
+
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 18px;
+            padding: 20px 10px;
+        }
+
+        .progress-bar {
+            height: 6px; background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px; margin: 20px 0; overflow: hidden;
+        }
+
+        .fill {
+            height: 100%; width: 100%;
+            background: var(--accent);
+            transition: width 0.05s linear;
+        }
+
+        .task {
+            font-size: 36px;
+            font-weight: 800;
+            min-height: 140px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+
+        .hidden { display: none !important; }
+        
+        .shake { animation: shake 0.25s; }
+        @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+        .streak-fire {
+            color: var(--gold);
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="homeScreen">
+    <div class="logo-box">🧠</div>
+    <h1>BRAIN REACTOR</h1>
+    <div id="dailyStatus" class="streak-tag">Calculating streak...</div>
+    
+    <div class="btn-group">
+        <button onclick="initGame('solo')">SOLO BLITZ</button>
+        <button onclick="initGame('friend')" style="background:transparent; color:var(--accent); border:2px solid var(--accent)">
+            FRIEND VS MODE
+        </button>
+    </div>
+</div>
+
+<div class="container hidden" id="gameScreen">
+    <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; opacity:0.8">
+        <span id="playerLabel" style="color:var(--gold)">LOADING...</span>
+        <span id="scoreDisplay">SCORE: 0</span>
+    </div>
+    <div class="progress-bar"><div class="fill" id="timerBar"></div></div>
+    <div class="task" id="taskDisplay"></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px" id="optionsBox">
+        <button class="option-btn" id="opt0"></button>
+        <button class="option-btn" id="opt1"></button>
+        <button class="option-btn" id="opt2"></button>
+        <button class="option-btn" id="opt3"></button>
+    </div>
+</div>
+
+<div class="container hidden" id="passScreen">
+    <h1 style="color:var(--accent)">PLAYER 1 DONE</h1>
+    <p style="margin:20px 0; color:#94a3b8">Hand device to PLAYER 2</p>
+    <button onclick="startTurn()" style="width:100%">START TURN</button>
+</div>
+
+<div class="container hidden" id="resultScreen">
+    <h1 id="resTitle">ANALYSIS OVER</h1>
+    <div id="resStats" style="margin:25px 0; font-size:18px; line-height:1.8"></div>
+    <button onclick="location.reload()" style="width:100%; background:white; color:black">PLAY AGAIN</button>
+</div>
+
+<script>
+// --- AUDIO SYSTEM ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function sfx(f, t, d) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = t; o.frequency.value = f;
+    g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + d);
+}
+
+// --- DAILY STREAK LOGIC ---
+function getDailyData() {
+    const today = new Date().toDateString();
+    const lastDate = localStorage.getItem('br_lastDate');
+    let streak = parseInt(localStorage.getItem('br_streak') || "0");
+
+    if (lastDate !== today) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        if (lastDate === yesterday.toDateString()) streak++;
+        else streak = 1;
+        localStorage.setItem('br_lastDate', today);
+        localStorage.setItem('br_streak', streak);
+    }
+    return streak;
+}
+
+const userStreak = getDailyData();
+const dailyMult = userStreak >= 3 ? 1.5 : 1.0;
+
+// Update UI
+const statusEl = document.getElementById('dailyStatus');
+if(dailyMult > 1) {
+    statusEl.innerHTML = `🔥 ${userStreak} DAY STREAK: 1.5x ACTIVE`;
+    statusEl.style.color = "var(--gold)";
+} else {
+    statusEl.innerText = `STREAK: ${userStreak} DAYS (3 needed for 1.5x)`;
+    statusEl.style.color = "#94a3b8";
+}
+
+// --- WILD DAY CONFIG ---
+function getDayConfig() {
+    const days = [
+        { name: "ULTRA SUNDAY", types: [0, 1, 2] },    // 0
+        { name: "CHROMA MONDAY", types: [1] },        // 1
+        { name: "VECTOR TUESDAY", types: [2] },       // 2
+        { name: "SIGMA WEDNESDAY", types: [0] },      // 3
+        { name: "PRISM THURSDAY", types: [1, 2] },    // 4
+        { name: "KINETIC FRIDAY", types: [2, 0] },     // 5
+        { name: "MATRIX SATURDAY", types: [0, 1] }     // 6
+    ];
+    return days[new Date().getDay()];
+}
+
+// --- GAME STATE ---
+let game = {
+    mode: 'solo',
+    activePlayer: 0,
+    scores: [0, 0],
+    round: 0,
+    maxRounds: 10,
+    timer: null,
+    answer: null,
+    streak: 0,
+    highScore: localStorage.getItem('br_hiScore') || 0
+};
+
+function initGame(m) {
+    game.mode = m;
+    game.activePlayer = 0;
+    game.scores = [0, 0];
+    document.getElementById('homeScreen').classList.add('hidden');
+    startTurn();
+}
+
+function startTurn() {
+    game.round = 0;
+    game.streak = 0;
+    document.getElementById('passScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.remove('hidden');
+    nextTask();
+}
+
+function nextTask() {
+    const config = getDayConfig();
+    document.getElementById('playerLabel').innerText = config.name + (game.mode === 'friend' ? ` | P${game.activePlayer+1}` : "");
+
+    if (game.mode === 'friend' && game.round >= game.maxRounds) {
+        if (game.activePlayer === 0) {
+            game.activePlayer = 1;
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('passScreen').classList.remove('hidden');
+        } else showResults();
+        return;
+    }
+
+    let type = config.types[Math.floor(Math.random() * config.types.length)];
+    let q, a, opts = [];
+
+    if (type === 0) { // Math
+        let x = 2 + Math.floor(Math.random() * 9);
+        let y = 2 + Math.floor(Math.random() * 9);
+        q = `${x} × ${y}`;
+        a = x * y;
+        opts = [a, a + 2, a - 3, a + 5].sort(() => Math.random() - 0.5);
+    } else if (type === 1) { // Stroop
+        const colors = ['RED', 'BLUE', 'GREEN', 'YELLOW'];
+        let wI = Math.floor(Math.random() * 4), cI = Math.floor(Math.random() * 4);
+        let mode = Math.random() > 0.5;
+        if(mode) {
+            q = `<small style="opacity:0.5">MATCH?</small><br><span style="color:${colors[cI].toLowerCase()}">${colors[wI]}</span>`;
+            a = (wI === cI ? 'YES' : 'NO');
+            opts = ['YES', 'NO'];
+        } else {
+            q = `<small style="opacity:0.5">COLOR?</small><br><span style="color:${colors[cI].toLowerCase()}">${colors[wI]}</span>`;
+            a = colors[cI];
+            opts = [...colors];
+        }
+    } else { // Directions
+        const arr = ['⬆️', '⬇️', '⬅️', '➡️'];
+        a = arr[Math.floor(Math.random() * 4)];
+        q = a;
+        opts = [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    game.answer = a;
+    document.getElementById('taskDisplay').innerHTML = q;
+
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach((b, i) => {
+        if (!opts[i]) { b.classList.add('hidden'); return; }
+        b.classList.remove('hidden');
+        b.innerText = opts[i];
+        b.onclick = () => check(opts[i]);
+    });
+
+    startTimer();
+}
+
+function startTimer() {
+    clearInterval(game.timer);
+    // Speed scaling: Start 2s, drops per score, floor at 650ms
+    const limit = Math.max(650, 2000 - (game.scores[game.activePlayer] * 4));
+    const start = Date.now();
+    game.timer = setInterval(() => {
+        let p = 1 - (Date.now() - start) / limit;
+        document.getElementById('timerBar').style.width = (p * 100) + '%';
+        if (p <= 0) check(null);
+    }, 20);
+}
+
+function check(val) {
+    clearInterval(game.timer);
+    if (val === game.answer) {
+        sfx(880, 'sine', 0.1);
+        game.streak++;
+        let roundMult = game.streak >= 5 ? 2 : game.streak >= 3 ? 1.5 : 1;
+        let totalMult = roundMult * dailyMult;
+        
+        game.scores[game.activePlayer] += 10 * totalMult;
+        document.getElementById('scoreDisplay').innerHTML = 
+            `SCORE: ${Math.floor(game.scores[game.activePlayer])} ` + 
+            (totalMult > 1 ? `<span class="streak-fire">${totalMult}x 🔥</span>` : "");
+        
+        game.round++;
+        nextTask();
+    } else {
+        sfx(150, 'triangle', 0.2);
+        document.body.classList.add('flash');
+        setTimeout(() => document.body.classList.remove('flash'), 300);
+        document.getElementById('gameScreen').classList.add('shake');
+        setTimeout(() => document.getElementById('gameScreen').classList.remove('shake'), 250);
+        
+        if (game.mode === 'solo') showResults();
+        else { game.streak = 0; game.round++; nextTask(); }
+    }
+}
+
+function showResults() {
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('resultScreen').classList.remove('hidden');
+    const res = document.getElementById('resStats');
+
+    if (game.mode === 'solo') {
+        const final = Math.floor(game.scores[0]);
+        let msg = "";
+        if(final > game.highScore) {
+            game.highScore = final;
+            localStorage.setItem('br_hiScore', final);
+            msg = "<div style='color:var(--gold)'>NEW RECORD!</div>";
+        }
+        res.innerHTML = `${msg}FINAL: ${final}<br><small>BEST: ${game.highScore}</small>`;
+    } else {
+        let p1 = game.scores[0], p2 = game.scores[1];
+        let win = p1 > p2 ? "PLAYER 1 WINS" : p2 > p1 ? "PLAYER 2 WINS" : "DRAW";
+        res.innerHTML = `${win}<br>P1: ${Math.floor(p1)} | P2: ${Math.floor(p2)}`;
+    }
+}
+</script>
+</body>
+</html>
+
